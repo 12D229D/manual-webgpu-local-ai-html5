@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manual Interactivo WebGPU, WGSL & Local AI en el Navegador</title>
+  <meta name="description" content="Guía interactiva completa sobre WebGPU, shaders de cómputo WGSL e inferencia local de modelos de Inteligencia Artificial (LLMs) en el navegador.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Encabezado Semántico Principal -->
+  <header class="app-header">
+    <div class="header-brand">
+      <button class="btn-icon menu-toggle" id="btn-toggle-menu" aria-label="Abrir menú de navegación">☰</button>
+      <div class="logo-badge">WEBGPU // AI</div>
+      <div class="brand-titles">
+        <h1>WebGPU & Local AI Explorer</h1>
+        <span>WGSL COMPUTE • TRANSFORMERS • OPFS PERSISTENCE</span>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar concepto o WGSL..." aria-label="Buscar en el manual">
+      </div>
+      <button class="btn-icon" id="btn-export-sql" title="Exportar Progreso a SQLite (.sql)" aria-label="Exportar datos SQLite">💾</button>
+      <button class="btn-icon" id="btn-theme-toggle" title="Alternar Modo Oscuro / Claro" aria-label="Cambiar tema">☀️</button>
+    </div>
+  </header>
+
+  <!-- Contenedor Maestro -->
+  <div class="app-container">
+
+    <!-- Barra Lateral de Navegación -->
+    <nav class="app-sidebar" id="app-sidebar" aria-label="Navegación del manual">
+      <div>
+        <div class="nav-section-title">Vista General</div>
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="#home" class="nav-link active">
+              <span class="badge-num">00</span>
+              <span>Inicio & Detección</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#playground" class="nav-link">
+              <span class="badge-num">⚡</span>
+              <span>Shader Playground & GEMM</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#calculator" class="nav-link">
+              <span class="badge-num">🧮</span>
+              <span>Calculadora de VRAM</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#quiz" class="nav-link">
+              <span class="badge-num">🎯</span>
+              <span>Quiz de Certificación</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div>
+        <div class="nav-section-title">Capítulos Técnicos</div>
+        <ul class="nav-list">
+          <li class="nav-item" data-chapter="cap1">
+            <a href="#cap1" class="nav-link">
+              <span class="badge-num">01</span>
+              <span>WebGL vs. WebGPU</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap2">
+            <a href="#cap2" class="nav-link">
+              <span class="badge-num">02</span>
+              <span>Memoria GPU & Buffers</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap3">
+            <a href="#cap3" class="nav-link">
+              <span class="badge-num">03</span>
+              <span>Sintaxis WGSL & Workgroups</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap4">
+            <a href="#cap4" class="nav-link">
+              <span class="badge-num">04</span>
+              <span>Pipelines & Álgebra Lineal</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap5">
+            <a href="#cap5" class="nav-link">
+              <span class="badge-num">05</span>
+              <span>LLMs en el Navegador & KV</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap6">
+            <a href="#cap6" class="nav-link">
+              <span class="badge-num">06</span>
+              <span>Cuantización INT4 / AWQ</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap7">
+            <a href="#cap7" class="nav-link">
+              <span class="badge-num">07</span>
+              <span>Privacidad, OPFS & Workers AI</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+          <li class="nav-item" data-chapter="cap8">
+            <a href="#cap8" class="nav-link">
+              <span class="badge-num">08</span>
+              <span>Sandbox, Seguridad & Debug</span>
+              <span class="nav-status-icon">○</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Barra de Progreso y SQLite State -->
+      <div class="sidebar-stats">
+        <div class="stat-label">
+          <span>Progreso de Lectura</span>
+          <span id="sidebar-progress-percent">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="sidebar-progress-fill"></div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="main-content" id="main-content">
+
+      <!-- ================= VISTA HOME ================= -->
+      <section class="content-view active" id="view-home">
+        <div class="hero-banner">
+          <div class="hero-badge">⚡ ESTÁNDAR W3C WEBGPU & WGSL 2026</div>
+          <div class="hero-title">Inferencia de Inteligencia Artificial <span class="gradient-text">Local y Sin Servidor</span></div>
+          <p class="hero-desc">
+            Aprende a programar la arquitectura de computación moderna en la web. Ejecuta modelos de lenguaje de gran tamaño (LLMs como LLaMA 3, Qwen 2.5 y Mistral) directamente en el hardware gráfico del usuario mediante Shaders WGSL de alto rendimiento, cero dependencias en la nube y total soberanía de datos.
+          </p>
+          <div class="hero-actions">
+            <a href="#cap1" class="btn-primary"><span>📖</span> Comenzar con el Capítulo 1</a>
+            <a href="#playground" class="btn-secondary"><span>⚡</span> Probar WGSL Playground</a>
+            <a href="#calculator" class="btn-secondary"><span>🧮</span> Calcular VRAM de LLMs</a>
+          </div>
+        </div>
+
+        <!-- Diagnóstico Hardware WebGPU en Vivo -->
+        <div class="gpu-status-card">
+          <div class="gpu-info">
+            <div class="gpu-indicator" id="gpu-status-indicator"></div>
+            <div class="gpu-name-group">
+              <h4 id="gpu-adapter-name">Detectando Hardware WebGPU...</h4>
+              <p id="gpu-adapter-detail">Consultando navigator.gpu.requestAdapter()...</p>
+            </div>
+          </div>
+          <button class="btn-secondary" onclick="detectWebGPU()"><span>🔄</span> Re-escanear GPU</button>
+        </div>
+
+        <!-- Módulos Destacados -->
+        <div class="article-body">
+          <h2>Arquitectura del Ecosistema Local AI</h2>
+          <p>
+            Durante más de una década, WebGL permitió renderizar gráficos 3D basados en la tubería fija de OpenGL ES. Con <strong>WebGPU</strong>, el navegador accede a las APIs de bajo nivel contemporáneas (Vulkan en Linux/Android, Metal en macOS/iOS y DirectX 12 en Windows), desbloqueando <strong>Compute Shaders</strong> y desatando el poder de los multiprocesadores de streaming para tensores de Deep Learning.
+          </p>
+
+          <div class="callout tip">
+            <div class="callout-title">💡 ¿Por qué ejecutar IA en el cliente?</div>
+            <p>
+              1. <strong>Latencia Cero en Inferencia y Streaming:</strong> Sin depender de cuotas de red ni colas en centros de datos remotos.<br>
+              2. <strong>Privacidad Absoluta:</strong> Datos confidenciales, historiales médicos y prompts corporativos nunca salen de la memoria RAM/VRAM del usuario.<br>
+              3. <strong>Costes de Infraestructura Nulos:</strong> El cómputo lo financia la GPU del cliente final.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CAPÍTULO 1 ================= -->
+      <section class="content-view" id="view-cap1">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 01 // Fundamentos</div>
+          <h2 class="chapter-title">De WebGL a WebGPU: La Revolución de Bajo Nivel</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 10 min</span>
+            <span>Nivel: Intermedio</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap1"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            WebGL sufre de un cuello de botella fundamental: es una máquina de estados global heredada de OpenGL de los años noventa. Cada llamada de dibujo (draw call) valida estados en el hilo principal del navegador mediante llamadas sincrónicas de alto overhead en el driver del sistema operativo.
+          </p>
+
+          <h3>Diferencias Arquitectónicas Clave</h3>
+          <div class="comparison-table-wrap">
+            <table class="comparison-table">
+              <thead>
+                <tr>
+                  <th>Característica</th>
+                  <th>WebGL 2.0 (OpenGL ES 3.0)</th>
+                  <th>WebGPU (DirectX 12 / Metal / Vulkan)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Modelo de Control</strong></td>
+                  <td>Máquina de estados global implícita</td>
+                  <td>Objetos inmutables precompilados y Pipelines</td>
+                </tr>
+                <tr>
+                  <td><strong>Compute Shaders</strong></td>
+                  <td>No soportados (hack mediante texturas y fragment shaders)</td>
+                  <td>Nativo de primer nivel con WGSL <code>@compute</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Grabación de Comandos</strong></td>
+                  <td>Inmediata en hilo principal (bloqueante)</td>
+                  <td>Desacoplada: <code>GPUCommandEncoder</code> y <code>GPUQueue</code></td>
+                </tr>
+                <tr>
+                  <td><strong>Multihilo (Web Workers)</strong></td>
+                  <td>Muy limitado con OffscreenCanvas</td>
+                  <td>Totalmente compatible con Workers concurrentes</td>
+                </tr>
+                <tr>
+                  <td><strong>Precisión Numérica</strong></td>
+                  <td>Limitada a FP32/FP16 con extensiones frágiles</td>
+                  <td>Soporte explícito para FP32, FP16 (<code>shader-f16</code>) e INT32</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>Ciclo de Vida: Adapter, Device y Queue</h3>
+          <p>
+            En WebGPU existen tres abstracciones fundamentales para la inicialización:
+          </p>
+          <ul>
+            <li><strong>GPUAdapter:</strong> Representa el hardware físico (tarjeta NVIDIA, AMD, Apple Silicon o Intel).</li>
+            <li><strong>GPUDevice:</strong> La conexión lógica autenticada hacia la GPU, desde donde se asignan recursos y crean pipelines.</li>
+            <li><strong>GPUQueue:</strong> La cola FIFO donde se envían los buffers de comandos ya codificados para su ejecución paralela.</li>
+          </ul>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">JavaScript (ES2024)</span>
+              <button class="btn-copy">Copiar</button>
+            </div>
+            <pre><code>// Inicialización canónica de WebGPU con solicitud de extensiones FP16
+async function initWebGPU() {
+  if (!navigator.gpu) {
+    throw new Error("WebGPU no está disponible en este navegador");
+  }
+
+  // 1. Solicitar Adaptador de alto rendimiento
+  const adapter = await navigator.gpu.requestAdapter({
+    powerPreference: 'high-performance'
+  });
+
+  // Verificar soporte de coma flotante de media precisión (vital para IA)
+  const requiredFeatures = [];
+  if (adapter.features.has('shader-f16')) {
+    requiredFeatures.push('shader-f16');
+  }
+
+  // 2. Crear dispositivo lógico con los límites de hardware requeridos
+  const device = await adapter.requestDevice({
+    requiredFeatures,
+    requiredLimits: {
+      maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize
+    }
+  });
+
+  return { adapter, device, queue: device.queue };
+}</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 2 ================= -->
+      <section class="content-view" id="view-cap2">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 02 // Arquitectura de Memoria</div>
+          <h2 class="chapter-title">Memoria en GPU: Buffers, Alineación y Mapeo</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 12 min</span>
+            <span>Nivel: Avanzado</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap2"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            Uno de los mayores desafíos al ejecutar LLMs en el navegador es el traspaso de tensores entre la memoria de la CPU (JavaScript <code>ArrayBuffer</code> o <code>Float32Array</code>) y la VRAM de la GPU. En WebGPU, la CPU no puede leer directamente la memoria VRAM por motivos de seguridad y paralelismo de reloj.
+          </p>
+
+          <h3>Tipos de Buffers y Usos</h3>
+          <ul>
+            <li><strong>Storage Buffers (<code>GPUBufferUsage.STORAGE</code>):</strong> Grandes tensores con capacidad de lectura y escritura por Compute Shaders (matrices de pesos, logits y vectores de activación).</li>
+            <li><strong>Uniform Buffers (<code>GPUBufferUsage.UNIFORM</code>):</strong> Pequeños bloques de configuración de sólo lectura (dimensiones M, N, K, número de capas, epsilon de normalización). Deben estar alineados a 256 bytes en muchas arquitecturas.</li>
+            <li><strong>Staging / Map Buffers (<code>GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST</code>):</strong> Buffers intermediarios que residen en memoria unificada o accesible por el bus PCIe para volcar resultados hacia JS.</li>
+          </ul>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">JavaScript (ES2024)</span>
+              <button class="btn-copy">Copiar</button>
+            </div>
+            <pre><code>// Creación de Buffer de Pesos y Lectura Asíncrona sin congelar el hilo UI
+async function readbackTensor(device, gpuBuffer, byteSize) {
+  // 1. Crear staging buffer legible por CPU
+  const stagingBuffer = device.createBuffer({
+    size: byteSize,
+    usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST
+  });
+
+  // 2. Codificar comando de copia GPU -> GPU
+  const commandEncoder = device.createCommandEncoder();
+  commandEncoder.copyBufferToBuffer(gpuBuffer, 0, stagingBuffer, 0, byteSize);
+  device.queue.submit([commandEncoder.finish()]);
+
+  // 3. Mapear de forma no bloqueante
+  await stagingBuffer.mapAsync(GPUMapMode.READ);
+  const copyArrayBuffer = stagingBuffer.getMappedRange(0, byteSize);
+  const results = new Float32Array(copyArrayBuffer.slice(0));
+
+  // 4. Desmapear para devolver el control al driver
+  stagingBuffer.unmap();
+  stagingBuffer.destroy();
+
+  return results;
+}</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 3 ================= -->
+      <section class="content-view" id="view-cap3">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 03 // Lenguaje WGSL</div>
+          <h2 class="chapter-title">Dominando WGSL: Tipos, Shaders de Cómputo y Workgroups</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 14 min</span>
+            <span>Nivel: Avanzado</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap3"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            <strong>WGSL (WebGPU Shading Language)</strong> es un lenguaje fuertemente tipado diseñado específicamente para WebGPU. A diferencia de GLSL, WGSL fue creado para ser fácilmente parseable, completamente determinista y libre de comportamientos indefinidos de seguridad de memoria.
+          </p>
+
+          <h3>Jerarquía de Ejecución Paralela: Threads, Workgroups y Dispatch</h3>
+          <p>
+            Al despachar un compute shader con <code>pass.dispatchWorkgroups(x, y, z)</code>, la GPU divide el trabajo en una cuadrícula tridimensional:
+          </p>
+          <ul>
+            <li><strong>Workgroup:</strong> Conjunto de hilos que ejecutan el shader de forma concurrente en la misma unidad de cómputo (Compute Unit / SM).</li>
+            <li><strong>Workgroup Size (<code>@workgroup_size(X, Y, Z)</code>):</strong> Define cuántos hilos pertenecen a cada bloque (ej. 16x16 = 256 hilos).</li>
+            <li><strong>Variables Built-in:</strong>
+              <ul>
+                <li><code>global_invocation_id</code>: Coordenada global única del hilo en todo el dispatch.</li>
+                <li><code>local_invocation_id</code>: Coordenada del hilo dentro de su propio workgroup.</li>
+                <li><code>workgroup_id</code>: Coordenada del bloque de trabajo actual.</li>
+              </ul>
+            </li>
+          </ul>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">WGSL</span>
+              <button class="btn-copy">Copiar</button>
+            </div>
+            <pre><code>// WGSL Compute Shader Básico: Vector Add (A + B = C)
+@group(0) @binding(0) var<storage, read> vecA : array<f32>;
+@group(0) @binding(1) var<storage, read> vecB : array<f32>;
+@group(0) @binding(2) var<storage, read_write> vecC : array<f32>;
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) global_id : vec3<u32>) {
+  let idx = global_id.x;
+  if (idx < arrayLength(&vecA)) {
+    vecC[idx] = vecA[idx] + vecB[idx];
+  }
+}</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 4 ================= -->
+      <section class="content-view" id="view-cap4">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 04 // Operaciones Tensoriales</div>
+          <h2 class="chapter-title">Compute Pipelines para Álgebra Lineal y GEMM</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 15 min</span>
+            <span>Nivel: Especialista</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap4"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            El 95% del coste computacional en un modelo Transformer reside en multiplicaciones de matrices densas (GEMM: <em>General Matrix Multiplication</em>). Un algoritmo naive de triple bucle tiene una complejidad de memoria que satura el bus VRAM. Para alcanzar TeraFLOPS en WebGPU, es imprescindible aplicar <strong>Tiling con Memoria Compartida (<code>var&lt;workgroup&gt;</code>)</strong>.
+          </p>
+
+          <div class="callout tip">
+            <div class="callout-title">⚡ ¿Qué es la memoria compartida (SRAM)?</div>
+            <p>
+              La memoria local de workgroup reside físicamente en el chip del silicio (on-die SRAM). Tiene una latencia de ~1-2 nanosegundos frente a los ~100-300 nanosegundos de la VRAM global GDDR6/LPDDR5. Cargar un bloque a memoria compartida una vez y reutilizarlo 16 veces ahorra un 93% de tráfico en el bus.
+            </p>
+          </div>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">JavaScript (Creación del Compute Pipeline)</span>
+              <button class="btn-copy">Copiar</button>
+            </div>
+            <pre><code>async function createMatMulPipeline(device, shaderCode) {
+  const shaderModule = device.createShaderModule({ code: shaderCode });
+  
+  const pipeline = device.createComputePipeline({
+    layout: 'auto',
+    compute: {
+      module: shaderModule,
+      entryPoint: 'main'
+    }
+  });
+
+  return pipeline;
+}</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 5 ================= -->
+      <section class="content-view" id="view-cap5">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 05 // Inferencia de LLMs</div>
+          <h2 class="chapter-title">Inferencia de LLMs en el Navegador: KV Cache & Token Streaming</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 15 min</span>
+            <span>Nivel: Especialista</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap5"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            En la inferencia de modelos como LLaMA 3, Mistral o Qwen 2.5, distinguimos dos fases con perfiles de cómputo opuestos:
+          </p>
+          <ol>
+            <li><strong>Fase Prefill (Prompt Processing):</strong> El prompt inicial se procesa en paralelo. Es una fase intensiva en cómputo (<em>compute-bound</em>) donde la GPU rinde al 100%.</li>
+            <li><strong>Fase Decode (Generación Autoregresiva Token a Token):</strong> Cada nuevo token depende del anterior. Se lanza un vector contra todas las matrices de pesos. Es una fase intensiva en ancho de banda de memoria (<em>memory bandwidth-bound</em>).</li>
+          </ol>
+
+          <h3>El Rol Crucial de la KV Cache</h3>
+          <p>
+            Sin KV Cache, generar el token número 100 requeriría recalcular la atención de los 99 tokens previos. Con KV Cache, almacenamos en memoria VRAM los tensores de <code>Key</code> y <code>Value</code> de todas las capas de autoatención pasadas, transformando la complejidad algorítmica de O(N²) a O(N).
+          </p>
+
+          <div class="callout warning">
+            <div class="callout-title">⚠️ Límite de VRAM de la KV Cache</div>
+            <p>
+              A medida que la conversación se extiende a 8k o 32k tokens, la KV Cache puede superar en tamaño a los propios pesos del modelo. Implementaciones de vanguardia utilizan cuantización FP8 o INT8 en la KV Cache y técnicas de PagedAttention para evitar la fragmentación de buffers.
+            </p>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 6 ================= -->
+      <section class="content-view" id="view-cap6">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 06 // Cuantización</div>
+          <h2 class="chapter-title">Cuantización y Optimización: De FP32 a INT4 AWQ</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 12 min</span>
+            <span>Nivel: Avanzado</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap6"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            Un modelo de 7 mil millones de parámetros en precisión float32 pura ocupa <strong>28 GB de VRAM</strong>, algo inasumible para el 99% de los navegadores de usuario. Mediante técnicas de cuantización:
+          </p>
+          <ul>
+            <li><strong>FP16 / BF16 (16 bits):</strong> 14 GB de VRAM. Pérdida de calidad prácticamente nula.</li>
+            <li><strong>INT8 (8 bits):</strong> 7 GB de VRAM. Excelente preservación de capacidades de razonamiento.</li>
+            <li><strong>INT4 AWQ / GPTQ (4 bits):</strong> ~3.8 GB a 4.5 GB de VRAM. Permite ejecutar modelos clase 7B/8B en portátiles convencionales y tarjetas gráficas integradas.</li>
+          </ul>
+
+          <h3>Dequantización On-The-Fly en Shaders WGSL</h3>
+          <p>
+            Dado que la GPU realiza cálculos en FP16 o FP32, los pesos se empaquetan en enteros de 32 bits (almacenando 8 pesos de 4-bit en cada <code>u32</code>). El compute shader desempaqueta los 4 bits y los multiplica por el factor de escala (<em>scale</em>) y punto cero (<em>zero-point</em>) directamente en registros antes de la acumulación GEMM.
+          </p>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 7 ================= -->
+      <section class="content-view" id="view-cap7">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 07 // Almacenamiento & Fallback</div>
+          <h2 class="chapter-title">Privacidad Local-First, Caché OPFS y Fallback a Cloudflare Workers AI</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 11 min</span>
+            <span>Nivel: Intermedio</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap7"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            Descargar 2 GB de un modelo cuantizado en cada visita a una página web arruinaría la experiencia de usuario. WebLLM y Transformers.js resuelven esto utilizando el <strong>Origin Private File System (OPFS)</strong>.
+          </p>
+
+          <h3>Origin Private File System (OPFS)</h3>
+          <p>
+            OPFS es un sistema de archivos privado optimizado de altísima velocidad accesible mediante <code>FileSystemSyncAccessHandle</code> en Web Workers, permitiendo streaming directo de pesos desde disco local a VRAM sin pasar por el Garbage Collector de JavaScript.
+          </p>
+
+          <h3>Arquitectura Híbrida Inteligente (Fallback a Cloudflare Workers AI)</h3>
+          <p>
+            En dispositivos móviles de gama baja o cuando el navegador carece de aceleración WebGPU, la arquitectura ideal implementa un enrutador inteligente:
+          </p>
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">JavaScript (Enrutamiento Híbrido)</span>
+              <button class="btn-copy">Copiar</button>
+            </div>
+            <pre><code>async function generateText(prompt) {
+  // 1. Si WebGPU está disponible y tiene >= 4GB VRAM, inferir localmente
+  if (AppState.hardware.supported && AppState.hardware.hasSufficientVram) {
+    return await webLlmPipeline.generate(prompt);
+  }
+
+  // 2. Fallback transparente hacia Cloudflare Workers AI (Edge Serverless)
+  console.info("WebGPU insuficiente. Delegando a Cloudflare Workers AI...");
+  const res = await fetch("/api/ai/workers", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "@cf/meta/llama-3.1-8b-instruct", prompt })
+  });
+  return await res.json();
+}</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= CAPÍTULO 8 ================= -->
+      <section class="content-view" id="view-cap8">
+        <header class="chapter-header">
+          <div class="chapter-badge">Capítulo 08 // Seguridad y Debug</div>
+          <h2 class="chapter-title">Seguridad, Sandbox GPU y Depuración de Errores</h2>
+          <div class="chapter-meta">
+            <span>Lectura: 9 min</span>
+            <span>Nivel: Intermedio</span>
+            <button class="btn-complete-chapter" id="btn-complete-cap8"><span>○</span> Marcar como leído</button>
+          </div>
+        </header>
+
+        <article class="article-body">
+          <p>
+            La GPU es un procesador con acceso directo a la memoria física de la máquina. Para permitir que código web no confiable ejecute Shaders en el hardware del cliente, WebGPU implementa estrictas defensas:
+          </p>
+          <ul>
+            <li><strong>Bounds Checking Obligatorio:</strong> Todo acceso fuera de rango en un buffer WGSL (OOB: Out of Bounds) es abortado o fijado a cero de forma transparente, previniendo lecturas de memoria ajena.</li>
+            <li><strong>Inicialización a Cero:</strong> La VRAM se limpia con ceros antes de entregarse a una página para evitar ataques de recuperación de imágenes o datos previos.</li>
+            <li><strong>Protección contra Ataques de Temporización (Spectre):</strong> Los temporizadores de GPU (<em>timestamp queries</em>) están desactivados por defecto o cuantizados a 100µs para evitar ataques por canales laterales.</li>
+          </ul>
+
+          <div class="code-block">
+            <div class="code-header">
+              <span class="code-lang">JavaScript (Captura de Errores en WebGPU)</span>
+              <button class="btn-copy">Copiar</button>
+            </div>
+            <pre><code>// Uso de Scope de Errores para depuración precisa de Shaders
+device.pushErrorScope('validation');
+
+// Operación potencialmente inválida
+const pipeline = device.createComputePipeline({ ... });
+
+const error = await device.popErrorScope();
+if (error) {
+  console.error("Error de validación WebGPU detectado:", error.message);
+}</code></pre>
+          </div>
+        </article>
+      </section>
+
+      <!-- ================= PLAYGROUND VIEW ================= -->
+      <section class="content-view" id="view-playground">
+        <header class="chapter-header">
+          <div class="chapter-badge">Playground // Interactivo</div>
+          <h2 class="chapter-title">Simulador de Shaders WGSL & MatMul</h2>
+          <p>Escribe y compila shaders de cómputo WGSL en tiempo real. Visualiza el mapa de calor tensorial y ejecuta el benchmark de rendimiento.</p>
+        </header>
+
+        <div class="playground-container">
+          <div class="playground-header">
+            <div class="playground-controls">
+              <label for="preset-shader-select" style="font-size: 0.85rem; color: var(--text-muted); align-self: center;">Preset de Shader:</label>
+              <select id="preset-shader-select" class="select-control">
+                <option value="matmul">Multiplicación Tensorial MatMul (GEMM)</option>
+                <option value="rmsnorm">RMSNorm (Root Mean Square Norm)</option>
+                <option value="softmax">Softmax de Autoatención (Attention Head)</option>
+              </select>
+            </div>
+            <button class="btn-primary" id="btn-run-shader"><span>▶</span> Ejecutar Shader</button>
+          </div>
+
+          <div class="playground-grid">
+            <div class="editor-pane">
+              <textarea id="wgsl-editor" class="wgsl-textarea" spellcheck="false" aria-label="Editor WGSL"></textarea>
+            </div>
+            <div class="canvas-pane">
+              <canvas id="tensor-canvas" class="canvas-view" width="256" height="256"></canvas>
+              <div class="canvas-status" id="canvas-status-text">Listo para compilar y ejecutar en GPU</div>
+            </div>
+          </div>
+
+          <!-- Benchmark CPU vs WebGPU -->
+          <div class="benchmark-box">
+            <div class="bench-metric">
+              <div class="value" id="bench-cpu-time">--</div>
+              <div class="label">CPU JavaScript GEMM (256x256)</div>
+            </div>
+            <div class="bench-metric">
+              <div class="value" id="bench-gpu-time">--</div>
+              <div class="label">WebGPU Parallel Workgroups</div>
+            </div>
+            <div class="bench-metric">
+              <div class="value" id="bench-speedup">--</div>
+              <div class="label">Aceleración (Speedup)</div>
+            </div>
+            <div>
+              <button class="btn-secondary" id="btn-run-benchmark"><span>⚡</span> Iniciar Benchmark Comparativo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= CALCULADORA VRAM VIEW ================= -->
+      <section class="content-view" id="view-calculator">
+        <header class="chapter-header">
+          <div class="chapter-badge">Calculadora // Hardware Sizing</div>
+          <h2 class="chapter-title">Calculadora de VRAM para LLMs en Navegador</h2>
+          <p>Determina exactamente cuánta memoria gráfica consumirá cualquier modelo según su tamaño, cuantización y ventana de contexto.</p>
+        </header>
+
+        <div class="calc-grid">
+          <!-- Formulario de Configuración -->
+          <div class="calc-card">
+            <h3 class="calc-title"><span>⚙️</span> Parámetros del Modelo</h3>
+            
+            <div class="form-group">
+              <label for="calc-model-preset">Modelo de Referencia</label>
+              <select id="calc-model-preset" class="select-control" style="width: 100%;">
+                <option value="qwen2.5-0.5b">Qwen 2.5 (0.5B Parámetros)</option>
+                <option value="smollm2-1.7b">SmolLM2 (1.7B Parámetros)</option>
+                <option value="llama3.2-1b">LLaMA 3.2 (1.2B Parámetros)</option>
+                <option value="llama3.2-3b" selected>LLaMA 3.2 (3.2B Parámetros)</option>
+                <option value="phi-3.5-mini">Phi-3.5 Mini (3.8B Parámetros)</option>
+                <option value="mistral-7b">Mistral / Zephyr (7B Parámetros)</option>
+                <option value="llama3-8b">LLaMA 3.1 (8B Parámetros)</option>
+                <option value="custom">-- Modelo Personalizado --</option>
+              </select>
+            </div>
+
+            <div class="form-group" style="display: none;">
+              <label for="calc-params">Número de Parámetros (Billones - B)</label>
+              <input type="number" id="calc-params" class="input-control" value="3.2" step="0.1" min="0.1" max="70" style="width: 100%;">
+            </div>
+
+            <div class="form-group">
+              <label for="calc-quant">Formato de Cuantización de Pesos</label>
+              <select id="calc-quant" class="select-control" style="width: 100%;">
+                <option value="q4_awq" selected>4-bit AWQ / GPTQ (Recomendado WebLLM - ~4.5 bits/param)</option>
+                <option value="int4">4-bit Uniforme Puro (4.0 bits/param)</option>
+                <option value="int8">8-bit INT8 (8.0 bits/param)</option>
+                <option value="fp16">16-bit Float FP16 (16.0 bits/param)</option>
+                <option value="fp32">32-bit Float FP32 (32.0 bits/param)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="calc-context">Ventana de Contexto Máxima (Tokens)</label>
+              <div class="range-wrap">
+                <input type="range" id="calc-context" min="512" max="16384" step="512" value="2048">
+                <span class="range-val" id="calc-context-val">2,048 tkn</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="calc-kv-quant">Cuantización de KV Cache</label>
+              <select id="calc-kv-quant" class="select-control" style="width: 100%;">
+                <option value="fp16" selected>FP16 (Estándar WebLLM / MLC-LLM)</option>
+                <option value="int8">INT8 Cuantizado (Ahorro del 50% en KV)</option>
+              </select>
+            </div>
+
+            <button class="btn-secondary" id="btn-save-vram" style="width: 100%; margin-top: 1rem;">
+              <span>💾</span> Guardar Configuración en SQLite
+            </button>
+          </div>
+
+          <!-- Resumen de Consumo de VRAM -->
+          <div class="calc-card">
+            <h3 class="calc-title"><span>📊</span> Desglose de Memoria Estimada</h3>
+            
+            <div class="calc-summary">
+              <div class="vram-total-box">
+                <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">VRAM Total Requerida</div>
+                <div class="vram-total-number" id="calc-total-vram">2.35 GB</div>
+                <div id="calc-fit-indicator" class="hardware-fit-pill fit-ok">✓ Compatible con GPUs Integradas</div>
+              </div>
+
+              <div class="vram-breakdown">
+                <div class="breakdown-row">
+                  <span>Pesos del Modelo Cuantizados:</span>
+                  <span class="val" id="calc-weights-val">1.72 GB</span>
+                </div>
+                <div class="breakdown-row">
+                  <span>Memoria para KV Cache (Atención):</span>
+                  <span class="val" id="calc-kv-val">0.28 GB</span>
+                </div>
+                <div class="breakdown-row">
+                  <span>Sobrecarga de Activaciones & Runtime:</span>
+                  <span class="val" id="calc-overhead-val">0.35 GB</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= QUIZ VIEW ================= -->
+      <section class="content-view" id="view-quiz">
+        <header class="chapter-header">
+          <div class="chapter-badge">Evaluación // Certificación</div>
+          <h2 class="chapter-title">Quiz de Autoevaluación en WebGPU & Local AI</h2>
+          <p>Valida tus conocimientos sobre Compute Pipelines, Shaders WGSL, KV Cache y Cuantización en el Navegador.</p>
+        </header>
+
+        <div id="quiz-questions-container"></div>
+
+        <div style="margin-top: 2rem; display: flex; gap: 1rem; align-items: center;">
+          <button class="btn-primary" id="btn-submit-quiz"><span>📝</span> Enviar y Calificar Respuestas</button>
+          <div id="quiz-result-score" style="display: none; font-size: 1.1rem; font-family: var(--font-heading); color: var(--accent-green);"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Modal para Exportación de Datos SQLite -->
+  <div class="modal-overlay" id="sql-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 style="font-family: var(--font-heading);">Exportación de Datos SQLite (.sql)</h3>
+        <button class="modal-close" id="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.88rem; color: var(--text-secondary);">
+          Esta es la representación SQL de tu progreso de lectura, notas y configuraciones de VRAM almacenadas localmente.
+        </p>
+        <textarea id="sql-dump-textarea" readonly></textarea>
+        <div style="margin-top: 1rem; display: flex; justify-content: flex-end;">
+          <button class="btn-primary" onclick="navigator.clipboard.writeText(document.getElementById('sql-dump-textarea').value); alert('Script SQL copiado al portapapeles.');">
+            Copiar SQL
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pie de Página Semántico -->
+  <footer class="app-footer">
+    <p><strong>Manual de WebGPU, WGSL & Local AI en el Navegador</strong> • Desarrollado para el Ecosistema Codex</p>
+    <div class="footer-links">
+      <a href="#home">Inicio</a>
+      <a href="#playground">Playground</a>
+      <a href="#calculator">Calculadora VRAM</a>
+      <a href="#quiz">Quiz</a>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
